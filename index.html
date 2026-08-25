@@ -1,0 +1,942 @@
+# Night-Fishing-
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜海漁火 · 八斗子夜釣導覽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false;}
+@property --na{syntax:'<angle>';initial-value:0deg;inherits:false;}
+
+:root{
+  /* deep dark-red dusk with purple + gold sunset glow */
+  --deep:#1a0710; --deep2:#2a0c18; --ink:#3a0f1e;
+  --plum:#3a1230; --wine:#5e1526; --mag:#9c2a4a;
+  --teal:#f0b0c0; --sea:#7a2245; --sea2:#a83b5a;
+  --gold:#ffd79a; --gold2:#f0a848; --gold3:#fff2d8;
+  --fire:#ff8a3a; --fire2:#ffd24a; --ember:#ff5a7a;
+  --txt:#fbeef0; --dim:#d9b8c2; --line:rgba(255,190,160,.22);
+  --card:rgba(42,12,24,.62);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Noto Sans TC',sans-serif;color:var(--txt);background:var(--deep);overflow-x:hidden;line-height:1.9;-webkit-tap-highlight-color:transparent;}
+
+#sky,#sea3d{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;}
+#sea3d{z-index:1;}
+.veil{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:
+   radial-gradient(120% 80% at 50% -10%,rgba(255,207,143,.10),transparent 55%),
+   radial-gradient(90% 70% at 50% 118%,rgba(255,90,160,.12),transparent 60%),
+   linear-gradient(180deg,rgba(22,10,31,.2) 0%,rgba(22,10,31,0) 20%,rgba(22,10,31,.32) 74%,rgba(22,10,31,.7) 100%);}
+main{position:relative;z-index:3;}
+
+section{max-width:1080px;margin:0 auto;padding:66px 22px;}
+.reveal{opacity:0;transform:translateY(38px);transition:opacity 1s ease,transform 1s cubic-bezier(.2,.8,.2,1);}
+.reveal.in{opacity:1;transform:none;}
+
+/* neon conic border */
+.neon{position:relative;border-radius:20px;background:var(--card);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1px solid var(--line);overflow:hidden;}
+.neon::before{content:"";position:absolute;inset:-2px;border-radius:22px;z-index:-1;
+  background:conic-gradient(from var(--ang),transparent 0deg,var(--mag) 40deg,transparent 90deg,transparent 180deg,var(--gold2) 220deg,transparent 270deg,transparent 360deg);
+  animation:spin 7s linear infinite;}
+.neon::after{content:"";position:absolute;inset:1px;border-radius:19px;z-index:-1;background:var(--card);}
+@keyframes spin{to{--ang:360deg;}}
+.neon.ember::before{background:conic-gradient(from var(--na),transparent 0deg,var(--fire) 45deg,transparent 100deg,transparent 200deg,var(--ember) 250deg,transparent 310deg,transparent 360deg);animation:spin2 6s linear infinite;}
+@keyframes spin2{to{--na:360deg;}}
+
+.kicker{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.05rem;letter-spacing:3px;color:var(--teal);text-transform:uppercase;margin-bottom:8px;}
+.gold{font-family:'Cinzel','Noto Serif TC',serif;font-weight:900;
+  background:linear-gradient(100deg,#7a4a2a 0%,var(--gold) 22%,var(--gold3) 40%,var(--gold) 55%,var(--gold2) 72%,#7a4a2a 100%);
+  background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shimmer 12s linear infinite;}
+@keyframes shimmer{to{background-position:220% center;}}
+h2.gold{font-size:clamp(2.1rem,5.6vw,3.4rem);line-height:1.18;text-shadow:0 2px 20px rgba(0,0,0,.5);}
+.sec-h{text-align:center;margin-bottom:40px;}
+.sec-h p{color:#f0dbe2;max-width:680px;margin:16px auto 0;font-size:1.1rem;line-height:1.85;}
+
+/* hero title: two centered lines, enlarged, 10s R→L gold flow */
+#hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding-top:40px;position:relative;}
+#hero .frame{padding:46px 34px;max-width:940px;}
+.maintitle{text-align:center;margin:6px 0 20px;display:flex;flex-direction:column;align-items:center;gap:.28em;}
+.maintitle .ln{display:block;text-align:center;font-family:'Cinzel','Noto Serif TC',serif;font-weight:900;
+  background:linear-gradient(100deg,#7a4a2a 0%,var(--gold) 20%,var(--gold3) 38%,#ffffff 48%,var(--gold3) 58%,var(--gold) 76%,#7a4a2a 100%);
+  background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:flowR2L 10s linear infinite;text-shadow:0 4px 34px rgba(0,0,0,.45);}
+.maintitle .l1{font-size:clamp(2.5rem,8.5vw,5.6rem);letter-spacing:.14em;line-height:1.12;}
+.maintitle .l2{font-size:clamp(1.5rem,5vw,3.2rem);letter-spacing:.1em;line-height:1.2;}
+@keyframes flowR2L{from{background-position:220% center;}to{background-position:0% center;}}
+#hero .lead{font-family:'Noto Serif TC',serif;font-size:clamp(1rem,2.4vw,1.32rem);color:#f3dce8;letter-spacing:1px;}
+.hero-tags{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px;}
+.hero-photos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px;}
+@media(max-width:640px){.hero-photos{grid-template-columns:1fr;}}
+.hero-photos .hp{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,207,143,.4);box-shadow:0 14px 40px rgba(0,0,0,.5);}
+.hero-photos .hp img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:4/3;}
+.hero-photos .hp figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 10px;background:linear-gradient(0deg,rgba(22,10,31,.9),transparent);font-family:'Noto Serif TC',serif;font-size:.86rem;color:var(--gold3);letter-spacing:.5px;}
+.hero-video{position:relative;margin-top:16px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,215,154,.45);box-shadow:0 16px 44px rgba(0,0,0,.55);}
+.hero-video video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#0d0308;}
+.hero-video figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 10px;background:linear-gradient(0deg,rgba(26,7,16,.92),transparent);font-family:'Noto Serif TC',serif;font-size:.9rem;color:var(--gold3);letter-spacing:.5px;}
+.tag{font-size:.86rem;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(138,43,99,.16);color:var(--gold);letter-spacing:1px;}
+.scroll-cue{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);color:var(--dim);font-size:.8rem;letter-spacing:3px;animation:bob 2.2s ease-in-out infinite;}
+@keyframes bob{50%{transform:translate(-50%,10px);}}
+
+/* ticker with toggle */
+.ticker-wrap{position:relative;z-index:3;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(30,12,42,.72);padding:12px 0;display:flex;align-items:center;}
+.ticker-btn{flex:0 0 auto;margin:0 10px;width:30px;height:30px;border-radius:50%;border:1px solid var(--teal);background:rgba(240,166,200,.12);color:var(--teal);cursor:pointer;font-size:.8rem;display:grid;place-items:center;transition:.2s;z-index:4;}
+.ticker-btn:hover{background:var(--teal);color:var(--deep);}
+.ticker-view{overflow:hidden;flex:1 1 auto;}
+.ticker{display:inline-flex;white-space:nowrap;will-change:transform;animation:tick 34s linear infinite;}
+.ticker.paused{animation-play-state:paused;}
+.ticker span{padding:0 30px;font-family:'Noto Serif TC',serif;letter-spacing:1px;color:var(--gold);font-size:.98rem;}
+.ticker span b{color:var(--teal);font-weight:700;}
+@keyframes tick{to{transform:translateX(-50%);}}
+
+.grid{display:grid;gap:20px;}
+.g2{grid-template-columns:repeat(2,1fr);}.g3{grid-template-columns:repeat(3,1fr);}.g4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+.card{padding:26px 24px;}
+.card h3{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.24rem;margin-bottom:8px;letter-spacing:1px;}
+.card p{color:var(--dim);font-size:.97rem;}
+.card .big{font-family:'Cinzel',serif;font-size:2.2rem;color:var(--teal);font-weight:700;line-height:1;}
+
+.fig{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 16px 46px rgba(0,0,0,.45);background:#1a0c26;}
+.fig svg{display:block;width:100%;height:auto;}
+.fig figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 12px;background:linear-gradient(0deg,rgba(22,10,31,.92),transparent);font-family:'Noto Serif TC',serif;font-size:.9rem;color:var(--gold3);letter-spacing:.5px;}
+.fig figcaption small{display:block;color:var(--dim);font-size:.72rem;font-family:'Noto Sans TC';margin-top:2px;letter-spacing:0;}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center;}
+.split.rev{grid-template-columns:.95fr 1.05fr;}
+@media(max-width:820px){.split,.split.rev{grid-template-columns:1fr;}}
+.split .body h3{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.4rem;margin-bottom:10px;letter-spacing:1px;}
+.split .body p{color:#e4d2ea;font-size:1rem;}.split .body p+p{margin-top:10px;}
+.boat-photos{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.act-photos{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px;}
+@media(max-width:640px){.act-photos{grid-template-columns:1fr;}}
+.act-photos .ap{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,90,160,.35);box-shadow:0 12px 34px rgba(0,0,0,.45);}
+.act-photos .ap img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;}
+.act-photos .ap figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 10px;background:linear-gradient(0deg,rgba(22,10,31,.9),transparent);font-family:'Noto Serif TC',serif;font-size:.86rem;color:var(--gold3);letter-spacing:.5px;}
+@media(max-width:640px){.boat-photos{grid-template-columns:1fr;}}
+.boat-photos .bp{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,207,143,.4);box-shadow:0 12px 34px rgba(0,0,0,.45);}
+.boat-photos .bp img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;}
+.boat-photos .bp figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 12px;background:linear-gradient(0deg,rgba(22,10,31,.92),transparent);}
+.boat-photos .bp figcaption b{display:block;font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.1rem;letter-spacing:1px;}
+.boat-photos .bp figcaption span{font-family:'Cinzel',serif;color:var(--teal);font-size:.78rem;letter-spacing:1px;}
+
+.season{padding:30px 26px;}
+.srow{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px;margin:14px 0;}
+.srow .name{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1rem;}
+.bar{position:relative;height:26px;border-radius:13px;background:rgba(255,255,255,.05);overflow:hidden;}
+.bar i{position:absolute;top:0;bottom:0;border-radius:13px;display:block;background:linear-gradient(90deg,var(--sea2),var(--teal));opacity:.9;}
+.bar i.hot{background:linear-gradient(90deg,var(--gold2),var(--fire2));box-shadow:0 0 16px rgba(255,180,60,.4);}
+.months{display:grid;grid-template-columns:120px repeat(12,1fr);gap:0;margin-bottom:6px;}
+.months span{text-align:center;font-size:.72rem;color:var(--dim);}.months span:first-child{text-align:left;}
+@media(max-width:640px){.srow{grid-template-columns:70px 1fr;}.months{grid-template-columns:70px repeat(12,1fr);}.months span{font-size:.6rem;}}
+
+/* full-photo rows (natural aspect, minimal empty space) */
+.photo-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:820px){.photo-row{grid-template-columns:1fr 1fr;}}
+@media(max-width:520px){.photo-row{grid-template-columns:1fr;}}
+.photo-row .pr,.fire-row .fr,.squid-prep .sp{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.45);background:#1a0710;}
+.photo-row .pr img,.fire-row .fr img,.squid-prep .sp img{display:block;width:100%;height:auto;}
+.photo-row .pr figcaption,.fire-row .fr figcaption,.squid-prep .sp figcaption{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 9px;background:linear-gradient(0deg,rgba(26,7,16,.9),transparent);font-family:'Noto Serif TC',serif;font-size:.82rem;color:var(--gold3);letter-spacing:.5px;}
+/* squid special */
+.squid-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:820px){.squid-grid{grid-template-columns:1fr;}}
+.squid-grid .sq{padding:26px 24px;}
+.sq-h{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.sq-n{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:'Cinzel',serif;font-weight:700;color:var(--deep);background:linear-gradient(120deg,var(--gold),var(--gold2));box-shadow:0 0 14px rgba(255,180,60,.4);}
+.sq-h h3{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.24rem;letter-spacing:1px;}
+.sq p{color:#ecd6dd;font-size:.98rem;}.sq p+p{margin-top:8px;}
+.sq p b{color:var(--gold3);}
+.sq .hl{margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(255,90,60,.12);border:1px solid rgba(255,120,60,.35);color:var(--fire2);}
+.sq-ul{list-style:none;margin:12px 0 0;}
+.sq-ul li{padding:7px 0 7px 22px;position:relative;color:#ecd6dd;font-size:.94rem;line-height:1.6;}
+.sq-ul li::before{content:"🔥";position:absolute;left:0;font-size:.8rem;}
+.sq-ul li b{color:var(--fire2);}
+.fire-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;}
+@media(max-width:520px){.fire-row{grid-template-columns:1fr;}}
+.squid-prep{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+@media(max-width:520px){.squid-prep{grid-template-columns:1fr;}}
+/* show hero/boat/act photos in full (contain, natural aspect) */
+.hero-photos .hp img{aspect-ratio:auto;height:auto;object-fit:cover;}
+.boat-photos .bp img{aspect-ratio:auto;height:auto;object-fit:cover;}
+.act-photos .ap img{aspect-ratio:auto;height:auto;object-fit:cover;}
+.fishrow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media(max-width:820px){.fishrow{grid-template-columns:repeat(2,1fr);}}
+.fishcard{padding:14px;text-align:center;}
+.fishcard svg{width:100%;height:90px;}
+.fishcard h4{font-family:'Noto Serif TC',serif;color:var(--gold3);margin-top:6px;font-size:1.02rem;}
+.fishcard p{color:var(--dim);font-size:.8rem;}
+
+.acc{margin-top:14px;}
+.acc-item{margin-bottom:14px;}
+.acc-head{width:100%;text-align:left;cursor:pointer;padding:20px 24px;background:none;border:none;color:var(--txt);font-family:'Noto Serif TC',serif;font-size:1.1rem;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;gap:14px;}
+.acc-head .q{color:var(--gold3);}
+.acc-head .ico{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;transition:transform .4s;font-size:1.1rem;}
+.acc-item.open .ico{transform:rotate(45deg);background:var(--teal);color:var(--deep);}
+.acc-body{max-height:0;overflow:hidden;transition:max-height .5s ease;}
+.acc-body .inner{padding:0 24px 22px;color:var(--dim);font-size:.98rem;}
+
+.tl{position:relative;margin-top:20px;padding-left:8px;}
+.tl::before{content:"";position:absolute;left:22px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--mag),var(--gold2));opacity:.6;}
+.tl-item{position:relative;padding:0 0 26px 60px;}
+.tl-dot{position:absolute;left:12px;top:2px;width:22px;height:22px;border-radius:50%;background:var(--deep);border:2px solid var(--gold2);display:grid;place-items:center;color:var(--gold);font-size:.7rem;font-family:'Cinzel',serif;box-shadow:0 0 14px rgba(240,162,74,.4);}
+.tl-item h4{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.08rem;margin-bottom:3px;}
+.tl-item .t{font-family:'Cinzel',serif;color:var(--teal);font-size:.85rem;letter-spacing:1px;}
+.tl-item p{color:var(--dim);font-size:.95rem;margin-top:4px;}
+
+.chk{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px;}
+@media(max-width:640px){.chk{grid-template-columns:1fr;}}
+.chk div{padding:12px 16px 12px 42px;position:relative;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid var(--line);font-size:.94rem;color:#e4d2ea;}
+.chk div::before{content:"✦";position:absolute;left:15px;top:12px;color:var(--gold2);}
+
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:820px){.menu-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:520px){.menu-grid{grid-template-columns:1fr;}}
+.dish{padding:18px 16px;text-align:center;}
+.dish .ic{width:64px;height:64px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(138,43,99,.14);border:1px solid var(--line);}
+.dish .ic svg{width:40px;height:40px;}
+.dish h4{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.05rem;margin-bottom:3px;}
+.dish p{color:var(--dim);font-size:.82rem;line-height:1.6;}
+.meal-tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:22px;}
+.meal-tabs .mt{padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(138,43,99,.12);color:var(--gold);font-family:'Noto Serif TC',serif;font-size:.92rem;letter-spacing:1px;}
+
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+@media(max-width:820px){.svc{grid-template-columns:1fr;}}
+.svc .item{padding:24px 22px;}
+.svc .item .hd{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.svc .item .hd svg{width:34px;height:34px;flex:0 0 auto;}
+.svc .item h3{font-family:'Noto Serif TC',serif;color:var(--gold3);font-size:1.16rem;}
+.svc .item ul{list-style:none;}
+.svc .item li{padding:6px 0 6px 20px;position:relative;color:#e4d2ea;font-size:.92rem;line-height:1.6;}
+.svc .item li::before{content:"▸";position:absolute;left:0;color:var(--teal);}
+
+.pills{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px;}
+.pill{padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:center;}
+.pill b{display:block;font-family:'Cinzel',serif;font-size:1.5rem;color:var(--teal);line-height:1;}
+.pill span{font-size:.8rem;color:var(--dim);}
+
+.quote{padding:26px 26px 26px 30px;position:relative;}
+.quote::before{content:"“";position:absolute;left:14px;top:-2px;font-family:'Cormorant Garamond',serif;font-size:4rem;color:var(--gold2);opacity:.6;}
+.quote p{font-family:'Noto Serif TC',serif;font-size:1.02rem;color:#f3dce8;font-style:italic;}
+.quote .who{margin-top:10px;color:var(--teal);font-size:.86rem;letter-spacing:1px;text-align:right;}
+
+.note{margin-top:22px;padding:16px 20px;border-left:3px solid var(--gold2);background:rgba(240,162,74,.06);border-radius:0 12px 12px 0;font-size:.9rem;color:var(--dim);}
+
+/* Leaflet */
+#map{height:500px;width:100%;border-radius:18px;z-index:1;}
+@media(max-width:640px){#map{height:420px;}}
+.map-shell{padding:8px;}
+.leaflet-container{background:#1a0c26;font-family:'Noto Sans TC',sans-serif;border-radius:14px;}
+.leaflet-popup-content-wrapper{background:#2a1140;color:#f4e9f4;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+.leaflet-popup-tip{background:#2a1140;}
+.leaflet-popup-content{margin:12px 14px;line-height:1.7;}
+.leaflet-popup-content b{color:var(--gold3);font-family:'Noto Serif TC',serif;font-size:1.02rem;}
+.leaflet-popup-content .ptag{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:999px;margin:4px 4px 2px 0;letter-spacing:.5px;}
+.leaflet-popup-content .pboat{background:rgba(240,166,200,.18);color:var(--teal);border:1px solid rgba(240,166,200,.4);}
+.leaflet-popup-content .pspot{background:rgba(255,207,143,.16);color:var(--gold);border:1px solid rgba(255,207,143,.4);}
+.leaflet-popup-content .psea{background:rgba(255,90,160,.18);color:var(--ember);border:1px solid rgba(255,90,160,.4);}
+.leaflet-popup-content small{color:var(--dim);font-size:.82rem;}
+.leaflet-bar a{background:#2a1140;color:var(--teal);border-bottom:1px solid var(--line);}
+.leaflet-bar a:hover{background:#3a1550;}
+.leaflet-control-attribution{background:rgba(22,10,31,.8)!important;color:#c7a9cf!important;}
+.leaflet-control-attribution a{color:var(--teal)!important;}
+.map-legend{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:18px;}
+.map-legend .lg{display:flex;align-items:center;gap:8px;font-size:.9rem;color:#e4d2ea;}
+.map-legend .dot{width:16px;height:16px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 10px currentColor;}
+.map-legend .d-boat{background:#f0a6c8;color:#f0a6c8;}
+.map-legend .d-spot{background:#ffcf8f;color:#ffcf8f;}
+.map-legend .d-port{background:#ff5aa0;color:#ff5aa0;}
+.map-legend .zone{width:22px;height:14px;border-radius:4px;flex:0 0 auto;background:rgba(255,90,160,.28);border:1.5px dashed #ff5aa0;}
+
+footer{position:relative;z-index:3;text-align:center;padding:56px 20px 90px;border-top:1px solid var(--line);background:linear-gradient(0deg,rgba(22,10,31,.9),transparent);}
+footer .sig{font-family:'Cinzel',serif;font-size:1.3rem;letter-spacing:4px;background:linear-gradient(100deg,var(--gold),var(--gold3),var(--gold2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+footer .fine{color:var(--dim);font-size:.8rem;margin-top:14px;line-height:1.8;}
+
+/* ===== music capsule: slim long OVAL, centered, pinned to bottom, non-scrolling ===== */
+#music{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;
+  width:min(360px,80vw);height:30px;
+  display:flex;align-items:center;gap:10px;padding:0 8px 0 6px;
+  border-radius:999px;                 /* long flat ellipse */
+  background:rgba(36,16,51,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,207,143,.55);
+  box-shadow:0 6px 22px rgba(0,0,0,.4),inset 0 0 12px rgba(255,207,143,.10);}
+#music button{width:22px;height:22px;flex:0 0 auto;border-radius:50%;border:1px solid var(--teal);background:rgba(240,166,200,.14);color:var(--teal);cursor:pointer;font-size:.6rem;display:grid;place-items:center;padding:0;line-height:1;transition:.2s;}
+#music button:hover{background:var(--teal);color:var(--deep);}
+#seek{-webkit-appearance:none;appearance:none;flex:1 1 auto;height:3px;border-radius:3px;background:rgba(255,255,255,.16);cursor:pointer;}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold2);}
+#seek::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--gold);}
+footer{margin-bottom:46px;}
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="sea3d"></canvas>
+<div class="veil"></div>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="neon frame reveal in">
+    <div class="kicker">Badouzi · Night Sea Fishing · Keelung</div>
+    <h1 class="maintitle" aria-label="基隆漁火夜釣 東北角夜釣小卷白帶魚">
+      <span class="ln l1">基隆漁火夜釣</span>
+      <span class="ln l2">東北角夜釣小卷白帶魚</span>
+    </h1>
+    <p class="lead">八斗子漁港・碧砂漁港　出海追一夜星火</p>
+    <div class="hero-tags">
+      <span class="tag">🌅 週日夕陽團</span>
+      <span class="tag">🦑 下網捕小卷</span>
+      <span class="tag">🐟 九月白帶魚季</span>
+    </div>
+    <div class="hero-photos">
+      <figure class="hp"><img src="assets/hero1.jpg" alt="夕陽下的碧砂漁港合影" loading="eager"><figcaption>夕陽漁火・碧砂漁港啟航</figcaption></figure>
+      <figure class="hp"><img src="assets/hero2.jpg" alt="玉龍捌號與玉龍66號停泊碧砂漁港" loading="lazy"><figcaption>玉龍捌號 · 玉龍66號 停泊母港</figcaption></figure>
+    </div>
+    <figure class="hero-video">
+      <video src="assets/sunset_sail.mp4" autoplay muted loop playsinline preload="metadata"></video>
+      <figcaption>🎬 夕陽夜釣・遊船出海實錄</figcaption>
+    </figure>
+  </div>
+  <div class="scroll-cue">向下捲動 ▾</div>
+</section>
+
+<!-- TICKER (with toggle) -->
+<div class="ticker-wrap">
+  <button class="ticker-btn" id="tickerBtn" aria-label="跑馬燈播放/暫停">❚❚</button>
+  <div class="ticker-view">
+    <div class="ticker" id="ticker">
+      <span>📍 集合 · <b>碧砂漁港 魚貨中心前浮動碼頭</b></span>
+      <span>🚢 玉龍捌號 · <b>CT3 大型船 · 約 46 人</b></span>
+      <span>🌊 玉龍66號 · <b>CT2 平穩新船</b></span>
+      <span>🕗 週日夕陽團 · <b>16:30–21:30</b></span>
+      <span>🐟 白帶魚 · <b>8–10 月旺季</b></span>
+      <span>🦑 小卷鎖管 · <b>3–9 月</b></span>
+    </div>
+  </div>
+</div>
+
+<!-- 導覽序 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">The Overture</div>
+    <h2 class="gold">當夜幕落下，海面亮起漁火</h2>
+    <p>八斗子漁港是北台灣最大的漁港，三面環山、西北通海。入夜後海面點點漁火與濱海燈火相映，是東北角最迷人的夜景。</p>
+  </div>
+  <div class="split">
+    <figure class="fig" id="fig-harbor"></figure>
+    <div class="body">
+      <h3>三面環山的天然良港</h3>
+      <p>港口寬 60 公尺、航道水深 6–18 公尺，潮差溫和又少漂沙。港邊「魚寮」是小卷、丁香魚、飛魚卵的加工重鎮；第二期港區碧砂漁港則轉型為觀光漁市與登船處。</p>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:24px;">
+    <div class="neon card"><div class="big">1975</div><h3>建港</h3><p>北台灣最大、第一類漁港。</p></div>
+    <div class="neon card"><div class="big">2.5<span style="font-size:1rem;">浬</span></div><h3>離岸</h3><p>基隆港東南岸岬角。</p></div>
+    <div class="neon card"><div class="big">20<span style="font-size:1rem;">分</span></div><h3>航向基隆嶼</h3><p>浪較小、適合新手。</p></div>
+    <div class="neon card"><div class="big">1<span style="font-size:1rem;">hr</span></div><h3>距台北</h3><p>國道1號接台2線。</p></div>
+  </div>
+</section>
+
+<!-- 基隆嶼 -->
+<section class="reveal">
+  <div class="split rev">
+    <div class="body">
+      <div class="kicker">Keelung Islet</div>
+      <h3 class="gold" style="font-size:1.6rem;margin-bottom:10px;">海上龍珠 · 基隆嶼</h3>
+      <p>海底火山噴發形成的火成岩小島，長 960 公尺、最高約 182 公尺，是基隆外海最顯眼的地標。</p>
+      <p>夜釣航程中，會沿途從海上視角欣賞海豹岩、象鼻岩與基隆嶼——這是站在岸上永遠看不到的角度。</p>
+    </div>
+    <figure class="fig" id="fig-islet"></figure>
+  </div>
+</section>
+
+<!-- 九月漁況 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Right Season</div>
+    <h2 class="gold">九月出海，正是時候</h2>
+    <p>九月正是白帶魚旺季、小卷尾聲仍在的交接檔期——一趟出海，兩種主角都有機會。</p>
+  </div>
+  <div class="neon season">
+    <div class="months"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+    <div class="srow"><div class="name">🦑 小卷/鎖管</div><div class="bar"><i class="hot" style="left:20%;width:55%;"></i></div></div>
+    <div class="srow"><div class="name">🐟 白帶魚</div><div class="bar"><i class="hot" style="left:58%;width:26%;"></i></div></div>
+    <div class="srow"><div class="name">🐟 鯖魚/竹筴</div><div class="bar"><i style="left:33%;width:42%;"></i></div></div>
+    <div class="srow"><div class="name">🐟 煙仔虎</div><div class="bar"><i style="left:33%;width:42%;"></i></div></div>
+    <div class="srow"><div class="name">🦀 三點蟹</div><div class="bar"><i style="left:58%;width:17%;"></i></div></div>
+    <div class="note">📖 <b style="color:var(--gold3);">白帶魚 8–10 月旺季</b>，油脂豐厚、夜釣命中率高；<b style="color:var(--gold3);">小卷（鎖管）3–9 月</b>、基隆盛於 4–9 月，九月近尾聲仍有漁獲。秋分後夜長，白帶魚進入「秋肥期」；竹筴魚、鯖魚、三點蟹也會同時出現。漁況受氣候影響非 100% 準確，以當日海況為準。</div>
+  </div>
+
+  <div class="sec-h" style="margin-top:44px;margin-bottom:22px;"><div class="kicker">Target Species</div><h2 class="gold" style="font-size:1.8rem;">九月的海上主角</h2></div>
+  <div class="fishrow">
+    <div class="neon fishcard"><div id="fish-hairtail"></div><h4>白帶魚</h4><p>8–10 月當季主力</p></div>
+    <div class="neon fishcard"><div id="fish-squid"></div><h4>小卷 / 鎖管</h4><p>下網捕撈</p></div>
+    <div class="neon fishcard"><div id="fish-mackerel"></div><h4>竹筴 / 鯖魚</h4><p>常見魚種</p></div>
+    <div class="neon fishcard"><div id="fish-bonito"></div><h4>煙仔虎</h4><p>手感十足</p></div>
+  </div>
+  <div class="photo-row" style="margin-top:20px;">
+    <figure class="pr"><img src="assets/fish_hand.jpg" alt="現釣竹筴魚"><figcaption>現釣・竹筴魚上手</figcaption></figure>
+    <figure class="pr"><img src="assets/fish_bucket.jpg" alt="一桶竹筴魚漁獲"><figcaption>一桶戰利品・竹筴魚</figcaption></figure>
+    <figure class="pr"><img src="assets/squid_basket.jpg" alt="現撈小卷一籃"><figcaption>現撈小卷・活跳跳</figcaption></figure>
+  </div>
+</section>
+
+<!-- 小卷專題 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Squid Special</div>
+    <h2 class="gold">小卷專題</h2>
+    <p>從認識小卷、傳統與現代的捕撈漁法，到你這趟的夜釣體驗——一次讀懂北海岸的「小卷之路」。</p>
+  </div>
+  <div class="squid-grid">
+    <div class="neon sq">
+      <div class="sq-h"><span class="sq-n">A</span><h3>認識小卷</h3></div>
+      <p>小卷即「鎖管」，台灣北部海域產量高，以<b>劍尖槍鎖管</b>捕獲量最多，其次為中國槍鎖管。族群每年 3–4 月從彭佳嶼東北方漸往台灣方向洄游，5–10 月洄游至彭佳嶼附近，11–1 月再洄游至基隆附近海域。<b>主要捕撈季在每年 4 月至 10 月</b>。</p>
+    </div>
+    <div class="neon sq ember">
+      <div class="sq-h"><span class="sq-n">B</span><h3>小卷捕撈 · 火誘網與蹦火仔</h3></div>
+      <p>因台灣沿海洄游、趨光性魚類多，東北角八斗子很早就發展出「以光誘魚再撈捕」的漁法。傳統的<b>火誘網</b>最早以竹片綁成火把誘魚，後改用煤油燈、磺火，現在多以白熱燈泡為主。</p>
+      <p class="hl">🔥 <b>金山蹦火仔・傳承百年的傳統漁法</b>（又稱「磺火捕魚」，已列為新北市文化資產）</p>
+      <ul class="sq-ul">
+        <li><b>點火誘魚</b>：利用乙炔氣體點燃火炬，強光吸引青鱗魚、沙丁魚等趨光性魚類</li>
+        <li><b>跳火奇觀</b>：魚群被火光吸引後躍出水面，形成「魚跳火海」的壯觀場景</li>
+        <li><b>季節限定</b>：每年 5–8 月為主要作業期，夜晚出海作業</li>
+      </ul>
+      <div class="fire-row">
+        <figure class="fr"><img src="assets/fire1.jpg" alt="蹦火仔磺火捕魚點火誘魚"><figcaption>點火誘魚・火焰高舉</figcaption></figure>
+        <figure class="fr"><img src="assets/fire2.jpg" alt="蹦火仔叉手網撈捕"><figcaption>叉手網・魚群入網</figcaption></figure>
+        <figure class="fr"><img src="assets/fire3.jpg" alt="蹦火仔魚跳火海壯觀場景"><figcaption>魚跳火海・壯觀奇景</figcaption></figure>
+      </div>
+    </div>
+    <div class="neon sq">
+      <div class="sq-h"><span class="sq-n">C</span><h3>棒受網漁法（現行）</h3></div>
+      <p>棒受網是火誘敷網的一種，由熒寄網改良而來，<b>可一艘船夜間獨立作業</b>。船的左右兩側固定數盞強力集魚燈，利用光源吸引趨光性強的小卷聚集，再關掉兩側集魚燈、開啟引魚燈引誘小卷游進已張羅好的魚網，揚網後以滾筒式揚網機撈起，急速冷凍或烹煮。</p>
+      <p>網子在水中好像掃地用的畚箕，所以也稱「畚箕網」。漁期為農曆 4 月下旬至 10 月下旬，盛漁期為曆 7 月至 9 月，漁獲以小卷、白帶魚、鯖魚、剝皮魚為主。</p>
+    </div>
+    <div class="neon sq ember">
+      <div class="sq-h"><span class="sq-n">D</span><h3>夜釣體驗 · 下網捕小卷</h3></div>
+      <p>想實際體驗下網捕小卷，玉龍船隊是<b>北海岸少數可親身體驗捕小卷的觀光船</b>：每釣一段時間，船長就會示範下網捕小卷，捕撈的小卷可以現吃——沙西米、川燙、炭烤、煮粥都行。</p>
+      <div class="squid-prep">
+        <figure class="sp"><img src="assets/squid_cut.jpg" alt="剪刀處理現撈小卷"><figcaption>剪刀處理・現撈小卷</figcaption></figure>
+        <figure class="sp"><img src="assets/squid_open.jpg" alt="攤開的新鮮小卷"><figcaption>攤開・新鮮透亮</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 乘坐船隻 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">The Boats</div>
+    <h2 class="gold">這趟乘坐的船</h2>
+    <p>此行搭乘玉龍船隊的兩艘娛樂漁船。實拍船況如下，點下方卡片可展開各自的船體特性。</p>
+  </div>
+  <div class="boat-photos">
+    <figure class="bp"><img src="assets/boat8.jpg" alt="玉龍捌號 CT3 娛樂漁船" loading="lazy">
+      <figcaption><b>玉龍捌號</b><span>CT3 娛樂漁船 · CT3-6040</span></figcaption></figure>
+    <figure class="bp"><img src="assets/boat66.jpg" alt="玉龍陸陸號 CT2 娛樂漁船" loading="lazy">
+      <figcaption><b>玉龍陸陸號（66號）</b><span>CT2 娛樂漁船 · CT2-7158 · 2022 下水</span></figcaption></figure>
+  </div>
+  <div class="split" style="margin:26px 0;">
+    <figure class="fig" id="fig-boat"></figure>
+    <div class="body">
+      <h3>一次出海，兩種體驗</h3>
+      <p>既能享受現釣、現烤、現吃的釣魚樂趣，又能近距離看下網捕小卷——撈起的小卷可直接沙西米或現燙現吃。</p>
+      <p>兩艘皆搭載雙引擎＋船首側推器，停靠碼頭平穩迅速、不會有靠岸側浪搖晃感，並大幅降低單引擎故障機率。船上備全套釣具、BBQ 燒烤、卡拉OK 與熱食，親子友善、寵物友善，零經驗也能上手。</p>
+    </div>
+  </div>
+  <div class="acc" id="boat-acc"></div>
+</section>
+
+<!-- 梯次 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Departures</div>
+    <h2 class="gold">三種梯次 · 你的夕陽團在週日</h2>
+    <p>夜釣分固定班表。你想體驗的「夕陽團」是週日限定——一趟涵蓋日釣、夕陽與夜釣三種光線。</p>
+  </div>
+  <div class="grid g3">
+    <div class="neon card"><h3>🌙 週五夜釣</h3><p style="color:var(--gold3);font-family:'Cinzel',serif;font-size:1.1rem;">19:30–24:30<br>24:30–05:30</p><p>上下半夜兩場，主攻白帶魚與小卷。</p></div>
+    <div class="neon card"><h3>🌙 週六夜釣</h3><p style="color:var(--gold3);font-family:'Cinzel',serif;font-size:1.1rem;">18:30–23:30<br>24:30–05:30</p><p>上半夜看夕陽入海、下半夜迎海上日出。</p></div>
+    <div class="neon card ember" style="transform:scale(1.02);"><h3 style="color:var(--fire2);">🌅 週日夕陽團 <span style="font-size:.7rem;color:var(--fire);">你的首選</span></h3><p style="color:var(--fire2);font-family:'Cinzel',serif;font-size:1.1rem;">16:30–21:30</p><p><b style="color:var(--gold3);">日釣＋夜釣＋海上看夕陽</b>三合一，一次收滿三種海上光景。</p></div>
+  </div>
+  <div class="note">🗓️ 另有平日日釣 12:30–17:30。週末與連假人多，班表以當季公告為準。</div>
+</section>
+
+<!-- 行程劇本 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Your Evening, Hour by Hour</div>
+    <h2 class="gold">週日夕陽團 · 一夜行程劇本</h2>
+    <p>從碼頭報到到滿載而歸的節奏（實際依海況與船長判斷調整）。</p>
+  </div>
+  <div class="neon" style="padding:30px 26px;">
+    <div class="tl">
+      <div class="tl-item"><div class="tl-dot">16:00</div><h4>提早報到 · 繳證件劃位</h4><span class="t">Check-in</span><p>提前 30 分鐘到浮動碼頭櫃台，攜帶身分證／駕照／健保卡擇一，劃位、打冰。船到點即開，逾時不候。</p></div>
+      <div class="tl-item"><div class="tl-dot">16:30</div><h4>登船 · 穿救生衣出港</h4><span class="t">Boarding</span><p>全員著救生衣，至碧砂安檢所報關後開船。上船先享用熱食——小卷米粉、甜不辣隨時補給。</p></div>
+      <div class="tl-item"><div class="tl-dot">16:40</div><h4>海上巡航 · 象鼻岩與基隆嶼</h4><span class="t">Cruise</span><p>沿途海上視角欣賞海豹岩、象鼻岩、海上龍珠基隆嶼。</p></div>
+      <div class="tl-item"><div class="tl-dot">18:00</div><h4>金色時刻 · 海上看夕陽</h4><span class="t">Golden Hour</span><p>夕陽團的靈魂——太陽沉入海平面，天色由金轉紫再入藍，海面被染成一片熔金。</p></div>
+      <div class="tl-item"><div class="tl-dot">19:00</div><h4>打亮集魚燈 · 開釣</h4><span class="t">Fishing On</span><p>天暗後靠聲納找魚群拋錨。工作人員教學釣竿與深度，白帶魚、煙仔虎陸續上鉤。</p></div>
+      <div class="tl-item"><div class="tl-dot">20:00</div><h4>下網捕小卷</h4><span class="t">Squid Net</span><p>近距離看小卷被光吸引入網——可直接沙西米或現燙現吃。</p></div>
+      <div class="tl-item"><div class="tl-dot">21:00</div><h4>進港 · 分裝戰利品回家</h4><span class="t">Return</span><p>回程到碧砂安檢所點名下船。漁獲封裝帶回家加菜，滿載而歸。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 船上餐飲 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">First-Timer's Night</div>
+    <h2 class="gold">新手夜釣 · 一夜的節奏</h2>
+    <p>沒釣過魚也不用擔心。夕陽團把「看夕陽、吃晚餐、玩夜釣」串成一條完整的體驗線，船上有人教、有得吃、有得玩。</p>
+  </div>
+  <div class="split" style="margin-bottom:24px;">
+    <figure class="fig" id="fig-sunset"></figure>
+    <div class="body">
+      <h3>🌅 夕陽入海的金色時刻</h3>
+      <p>16:30 出港後先沿海巡航，太陽慢慢沉向海平面，天色由金轉紫再入藍，海面被染成一片熔金——這是夕陽團最迷人的一段，也是拍照的黃金時刻。</p>
+      <p>船艙裡同時飄出小卷米粉的香氣，邊看夕陽邊吃晚餐，海風徐徐，是一天最放鬆的開場。</p>
+    </div>
+  </div>
+  <div class="split rev" style="margin-bottom:8px;">
+    <div class="body">
+      <h3>🎣 天黑開釣 · 保姆級教學</h3>
+      <p>入夜後打亮集魚燈，船長靠聲納找到魚群密集處拋錨。工作人員會手把手教：把鉛錘放到指定深度、不時抽動釣線讓擬餌漂動，魚群就容易上鉤。</p>
+      <p>白帶魚旺季裡，常有「一下竿就會中」的手感；緊接著登場的是北海岸少見的下網捕小卷，看小卷被燈光吸引成群入網，撈起可直接沙西米或現燙現吃。</p>
+    </div>
+    <figure class="fig" id="fig-catch"></figure>
+  </div>
+  <div class="sec-h" style="margin-top:44px;">
+    <div class="kicker">Dining On Board</div>
+    <h2 class="gold">船艙裡的貼心餐飲</h2>
+    <p>一上船就開飯，隨行廚師現場料理，飲料、水無限供應。從登船晚餐、夜釣宵夜到現撈現煮，一路熱食不斷。</p>
+  </div>
+  <div class="meal-tabs"><span class="mt">🕓 登船晚餐</span><span class="mt">🍢 夜釣宵夜</span><span class="mt">🎣 現釣現吃</span></div>
+  <div class="menu-grid">
+    <div class="neon dish"><div class="ic" id="ic-noodle"></div><h4>小卷米粉湯</h4><p>雞湯基底、新鮮小卷，登船即享的招牌鮮甜</p></div>
+    <div class="neon dish"><div class="ic" id="ic-bowl"></div><h4>甜不辣</h4><p>基隆特色小吃，關東煮風味暖胃</p></div>
+    <div class="neon dish"><div class="ic" id="ic-skewer"></div><h4>炭烤小卷串</h4><p>現撈小卷炭烤，外酥內嫩、香氣十足</p></div>
+    <div class="neon dish"><div class="ic" id="ic-grill"></div><h4>現烤白帶魚</h4><p>你釣到的白帶魚、黑喉，船員協助現烤上桌</p></div>
+    <div class="neon dish"><div class="ic" id="ic-grill2"></div><h4>烤香腸・甜不辣</h4><p>台灣經典宵夜，夜釣中段暖心供應</p></div>
+    <div class="neon dish"><div class="ic" id="ic-drink"></div><h4>飲料・水</h4><p>全程無限取用，另備熱湯補充體力</p></div>
+  </div>
+  <div class="note">🍽️ 亮點：北海岸少見的「下網捕小卷」，剛撈的小卷直接進廚房——川燙、炭烤、煮粥、泰式涼拌任你嘗。船上還有川燙鮮蝦、基隆甜不辣、牛蒡甜不辣與暖心米粉湯；船艙冷氣、卡拉OK 一應俱全，累了可進艙補眠。素食可提前告知。</div>
+</section>
+
+<!-- 貼心服務 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Care & Services</div>
+    <h2 class="gold">暈船 × 魚貨 × 船上設施</h2>
+    <p>新手最在意的三件事——會不會暈、釣不釣得到、魚怎麼帶回家——都準備好了。</p>
+  </div>
+  <div class="svc">
+    <div class="neon item">
+      <div class="hd"><span id="ic-pill"></span><h3>暈船服務</h3></div>
+      <ul>
+        <li>船上備暈船藥，建議出發前 30–60 分鐘服用</li>
+        <li>CT3／CT2 兩船穩定性佳，基隆嶼海域風浪較小</li>
+        <li>怕暈可待船尾、注視遠方地平線、避免低頭滑手機</li>
+        <li>停船拋錨最易暈，行進間較穩；避開初一、十五大潮</li>
+      </ul>
+    </div>
+    <div class="neon item">
+      <div class="hd"><span id="ic-bag"></span><h3>魚貨帶回家</h3></div>
+      <ul>
+        <li>親手釣到的魚全部可帶走，滿載而歸</li>
+        <li>提供袋子、冰塊；保麗龍箱可租借</li>
+        <li>船員協助安全取魚、處理魚鉤，也可代為現烤</li>
+        <li>建議自備冰桶或保麗龍箱，回程冰鮮更佳</li>
+      </ul>
+    </div>
+    <div class="neon item">
+      <div class="hd"><span id="ic-mic"></span><h3>船上設施</h3></div>
+      <ul>
+        <li>冷氣休息室＋KTV，海上也能唱歌吹冷氣</li>
+        <li>全套釣具（釣竿、捲線器、魚餌、耗材）皆備</li>
+        <li>保姆級教學，固定竿設計新手安全</li>
+        <li>含旅遊意外保險，出港向碧砂安檢所報關</li>
+      </ul>
+    </div>
+  </div>
+  <div class="pills">
+    <div class="pill"><b>19–22時</b><span>白帶魚咬況高峰</span></div>
+    <div class="pill"><b>一下竿</b><span>常見「就會中」評價</span></div>
+    <div class="pill"><b>KTV＋冷氣</b><span>室內舒適休息</span></div>
+    <div class="pill"><b>全包</b><span>釣具・餐飲・保險</span></div>
+  </div>
+</section>
+
+<!-- 口碑 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Voices from the Sea</div>
+    <h2 class="gold">遊客口碑</h2>
+    <p>網路遊記與 IG 分享最常出現的關鍵字：新手友善、一下竿就中、餐點豐盛、服務貼心。</p>
+  </div>
+  <div class="grid g2">
+    <div class="neon quote"><p>一上船就有晚餐，小卷米粉很好吃😋 室內還有 KTV＋冷氣！竹莢魚、白帶魚、鯖魚基本上一下竿就會中，超級新手友善！</p><div class="who">— Instagram 分享</div></div>
+    <div class="neon quote"><p>從一上船的豐盛晚餐——小卷米粉、甜不辣，到消夜的烤魚、烤香腸，釣到的魚還會幫忙現烤。</p><div class="who">— 部落客遊記</div></div>
+    <div class="neon quote"><p>新船 66 號船體特殊結構設計，搭起來平穩舒適，我這個容易暈船的人，當天沒吃暈船藥都沒不適。</p><div class="who">— 基隆嶼登島心得</div></div>
+    <div class="neon quote"><p>出發前吃暈船藥加貼片沒有暈。把鉛錘放到指定深度，不時抽動釣線讓擬餌漂動，就很容易上鉤。</p><div class="who">— Mobile01 體驗</div></div>
+  </div>
+</section>
+
+<!-- 出海準備 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Before You Sail</div>
+    <h2 class="gold">出海前 · 準備清單</h2>
+    <p>大部分裝備船上都備好，帶對幾樣關鍵小物就能玩得盡興。</p>
+  </div>
+  <div class="neon" style="padding:28px 26px;">
+    <h3 class="gold" style="font-size:1.15rem;margin-bottom:6px;">✅ 一定要帶</h3>
+    <div class="chk">
+      <div>身分證／駕照／健保卡（擇一，沒帶無法報關出海）</div>
+      <div>暈船藥：出發前 30–60 分鐘服用（船上也備有）</div>
+      <div>冰桶或保麗龍箱：裝漁獲（冰塊船上提供）</div>
+      <div>好穿脫、防滑、不怕濕的鞋子</div>
+    </div>
+    <h3 class="gold" style="font-size:1.15rem;margin:22px 0 6px;">🎒 建議攜帶</h3>
+    <div class="chk">
+      <div>防風薄外套：海上入夜溫差大、風強</div>
+      <div>手套：防止被魚鉤或魚齒刮傷</div>
+      <div>相機／手機防水袋：拍夕陽與漁火</div>
+      <div>毛巾、個人常備藥、飲用水</div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="reveal">
+  <div class="sec-h"><div class="kicker">Good to Know</div><h2 class="gold">常見問題</h2></div>
+  <div class="acc" id="acc"></div>
+</section>
+
+<!-- 地圖 -->
+<section class="reveal">
+  <div class="sec-h">
+    <div class="kicker">Interactive Map</div>
+    <h2 class="gold">八斗子夜釣地圖</h2>
+    <p>合法登記娛樂漁船（依農業部漁業署名錄）、周邊景點地標、夜釣海域大致範圍——點圖標看詳情。</p>
+  </div>
+  <div class="neon map-shell"><div id="map"></div></div>
+  <div class="map-legend">
+    <div class="lg"><span class="dot d-port"></span>漁港／登船處</div>
+    <div class="lg"><span class="dot d-boat"></span>合法娛樂漁船</div>
+    <div class="lg"><span class="dot d-spot"></span>景點地標</div>
+    <div class="lg"><span class="zone"></span>夜釣海域（示意）</div>
+  </div>
+  <div class="note">🛟 船家皆須為農業部漁業署核准登記之娛樂漁業漁船，出港前向碧砂安檢所報關、乘客須著救生衣。座標為公開資料整理，實際泊位、班次以各船家公告及當日海況為準；釣點由持照船長依魚訊與天候判斷。</div>
+</section>
+
+<footer>
+  <div class="sig">t-s-y</div>
+  <p class="fine">
+    夜海漁火 · 八斗子夜釣導覽<br>
+    Designed &amp; Integrated by t-s-y
+  </p>
+</footer>
+
+</main>
+
+<!-- slim music capsule pinned to bottom -->
+<div id="music">
+  <button id="play" aria-label="播放/暫停">▶</button>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="進度">
+</div>
+<audio id="track" preload="none" loop src="assets/music.mp3"></audio></audio>
+
+<script>
+/* ================= SVG ILLUSTRATIONS ================= */
+const SVG={};
+SVG.harbor=`<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs>
+ <linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0f3a"/><stop offset=".45" stop-color="#5a1a49"/><stop offset=".72" stop-color="#c85a6a"/><stop offset="1" stop-color="#f0a24a"/></linearGradient>
+ <linearGradient id="hsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a24a" stop-opacity=".6"/><stop offset=".3" stop-color="#7a2a6a"/><stop offset="1" stop-color="#1a0c26"/></linearGradient>
+ <radialGradient id="hsun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff0c8"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="400" fill="url(#hsky)"/>
+<circle cx="470" cy="240" r="80" fill="url(#hsun)"/><circle cx="470" cy="240" r="28" fill="#fff2c8"/>
+<path d="M0,250 Q90,210 180,235 T360,225 T540,235 T640,225 L640,255 L0,255Z" fill="#3a1550" opacity=".9"/>
+<path d="M0,235 L70,235 L120,200 L170,235 L640,235 L640,240 L0,240Z" fill="#2a1140"/>
+<rect width="640" height="150" y="250" fill="url(#hsea)"/>
+<g opacity=".55" fill="#ffe0b0"><rect x="455" y="256" width="30" height="4"/><rect x="458" y="267" width="24" height="3"/><rect x="461" y="278" width="18" height="3"/><rect x="463" y="290" width="14" height="2"/></g>
+<g fill="#1a0c26"><rect x="80" y="222" width="20" height="14"/><rect x="140" y="216" width="22" height="20"/><rect x="240" y="224" width="18" height="12"/></g>
+<g fill="#ffd24a"><circle cx="90" cy="216" r="3"/><circle cx="151" cy="212" r="3"/><circle cx="249" cy="220" r="3"/></g>
+<g fill="#160a1f"><path d="M300,268 q40,16 80,0 l-10,12 q-30,10 -60,0Z"/><rect x="330" y="252" width="18" height="14"/><line x1="345" y1="252" x2="345" y2="238" stroke="#160a1f" stroke-width="2"/></g>
+<circle cx="345" cy="236" r="3" fill="#ffd24a"/></svg>`;
+SVG.islet=`<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs>
+ <linearGradient id="isky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#200d30"/><stop offset="1" stop-color="#5a1a49"/></linearGradient>
+ <linearGradient id="isea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c3f82"/><stop offset="1" stop-color="#1a0c26"/></linearGradient>
+ <linearGradient id="irock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2450"/><stop offset="1" stop-color="#2a1030"/></linearGradient></defs>
+<rect width="640" height="400" fill="url(#isky)"/>
+<circle cx="120" cy="90" r="30" fill="#fff2d8" opacity=".95"/><circle cx="132" cy="84" r="30" fill="#200d30"/>
+<g fill="#f0d4ea"><circle cx="300" cy="70" r="1.5"/><circle cx="380" cy="110" r="1.2"/><circle cx="500" cy="60" r="1.8"/><circle cx="560" cy="130" r="1.3"/></g>
+<rect y="250" width="640" height="150" fill="url(#isea)"/>
+<path d="M360,255 C380,150 430,120 470,120 C520,120 560,180 590,255 Z" fill="url(#irock)"/>
+<rect x="466" y="106" width="8" height="18" fill="#e9d2cf"/><rect x="464" y="100" width="12" height="7" fill="#c14b6a"/><circle cx="470" cy="98" r="4" fill="#ffd24a"/>
+<g opacity=".4" fill="#e0a6d0"><rect x="150" y="258" width="40" height="3"/><rect x="120" y="270" width="60" height="3"/><rect x="200" y="282" width="50" height="3"/></g>
+<g fill="#160a1f"><path d="M170,286 q34,14 68,0 l-9,11 q-25,9 -50,0Z"/><rect x="196" y="272" width="16" height="12"/></g>
+<circle cx="204" cy="258" r="20" fill="#ffd24a" opacity=".25"/><circle cx="204" cy="258" r="3" fill="#ffe9a8"/></svg>`;
+SVG.boat=`<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs>
+ <linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#200d30"/><stop offset="1" stop-color="#7a2a5a"/></linearGradient>
+ <linearGradient id="bsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c3f82"/><stop offset="1" stop-color="#160a26"/></linearGradient>
+ <radialGradient id="blamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff0bf"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="400" fill="url(#bsky)"/>
+<g fill="#f0d4ea" opacity=".8"><circle cx="80" cy="60" r="1.5"/><circle cx="200" cy="40" r="1.2"/><circle cx="330" cy="70" r="1.6"/><circle cx="520" cy="50" r="1.4"/></g>
+<circle cx="330" cy="150" r="110" fill="url(#blamp)" opacity=".4"/>
+<rect y="250" width="640" height="150" fill="url(#bsea)"/>
+<g fill="#160a1f"><path d="M210,300 q120,50 240,0 l-26,34 q-90,30 -188,0Z"/><rect x="290" y="262" width="90" height="40" rx="4"/>
+ <rect x="300" y="270" width="18" height="16" fill="#f0a6c8" opacity=".7"/><rect x="326" y="270" width="18" height="16" fill="#f0a6c8" opacity=".7"/><rect x="352" y="270" width="18" height="16" fill="#f0a6c8" opacity=".7"/>
+ <line x1="360" y1="262" x2="360" y2="205" stroke="#160a1f" stroke-width="4"/></g>
+<circle cx="360" cy="200" r="8" fill="url(#blamp)"/><circle cx="360" cy="200" r="4" fill="#fff0bf"/>
+<g opacity=".4" fill="#e6a6d0"><rect x="120" y="330" width="80" height="3"/><rect x="440" y="336" width="90" height="3"/><rect x="220" y="352" width="120" height="3"/></g></svg>`;
+SVG.hairtail=`<svg viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ht" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6d0f0"/><stop offset=".5" stop-color="#c79fdd"/><stop offset="1" stop-color="#f4e9fb"/></linearGradient></defs><path d="M8,46 C60,28 120,30 180,20 L196,14 L188,46 L196,74 L180,66 C120,58 60,60 8,46Z" fill="url(#ht)" stroke="#b07fc8" stroke-width="1"/><circle cx="176" cy="34" r="3.4" fill="#2a0a40"/><circle cx="177" cy="33" r="1" fill="#fff"/></svg>`;
+SVG.squid=`<svg viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="sq" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#ffe0e6"/><stop offset="1" stop-color="#e58aa0"/></radialGradient></defs><path d="M100,8 C126,8 138,30 134,56 C132,68 128,74 120,78 C124,66 118,60 112,66 C110,72 104,72 102,66 C100,72 94,72 92,66 C86,60 80,66 84,78 C76,74 72,68 70,56 C66,30 78,8 100,8Z" fill="url(#sq)" stroke="#c96a82" stroke-width="1"/><path d="M100,10 l22,-4 -22,10 -22,-10Z" fill="#e58aa0"/><circle cx="90" cy="34" r="4" fill="#3a1520"/><circle cx="110" cy="34" r="4" fill="#3a1520"/></svg>`;
+SVG.mackerel=`<svg viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b2a6b"/><stop offset=".5" stop-color="#c79fd6"/><stop offset="1" stop-color="#f0e0f6"/></linearGradient></defs><path d="M12,46 C50,20 130,20 168,34 L192,20 L182,46 L192,72 L168,58 C130,72 50,72 12,46Z" fill="url(#mk)" stroke="#5a1a68" stroke-width="1"/><g stroke="#3a1048" stroke-width="2" opacity=".5" fill="none"><path d="M60,30 q10,6 0,12"/><path d="M80,28 q10,7 0,14"/><path d="M100,28 q10,7 0,14"/></g><circle cx="158" cy="40" r="4" fill="#2a0a2b"/><circle cx="159" cy="39" r="1.2" fill="#fff"/></svg>`;
+SVG.bonito=`<svg viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2050"/><stop offset=".55" stop-color="#b05f90"/><stop offset="1" stop-color="#f0e0f0"/></linearGradient></defs><path d="M10,46 C56,16 132,18 170,32 L194,16 L184,46 L194,76 L170,60 C132,74 56,76 10,46Z" fill="url(#bo)" stroke="#4a1748" stroke-width="1"/><g stroke="#3a1038" stroke-width="1.6" opacity=".55"><line x1="40" y1="60" x2="150" y2="60"/><line x1="50" y1="66" x2="150" y2="66"/></g><circle cx="160" cy="40" r="4.2" fill="#2a0a2c"/><circle cx="161" cy="39" r="1.2" fill="#fff"/></svg>`;
+const GI='stroke="#ffcf8f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+SVG.noodle=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path ${GI} d="M10,30 h44 a22,22 0 0 1 -44,0 Z"/><path ${GI} d="M52,32 h6 a4,4 0 0 1 0,8 h-8"/><path ${GI} d="M22,14 c-3,4 3,7 0,11 M32,11 c-3,4 3,7 0,11 M42,14 c-3,4 3,7 0,11"/></svg>`;
+SVG.skewer=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><line ${GI} x1="12" y1="52" x2="52" y2="12"/><ellipse ${GI} cx="26" cy="34" rx="7" ry="5" transform="rotate(-45 26 34)"/><ellipse ${GI} cx="38" cy="22" rx="7" ry="5" transform="rotate(-45 38 22)"/></svg>`;
+SVG.grill=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path ${GI} d="M14,40 C24,30 40,30 50,40 L46,44 C38,37 26,37 18,44 Z"/><circle ${GI} cx="42" cy="34" r="2"/><path ${GI} d="M20,48 v6 M32,48 v8 M44,48 v6"/><path ${GI} d="M28,20 c-2,3 2,5 0,8 M36,18 c-2,3 2,5 0,8"/></svg>`;
+SVG.bowl=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path ${GI} d="M10,30 h44 a22,22 0 0 1 -44,0 Z"/><path ${GI} d="M20,20 c-2,3 2,5 0,8 M32,17 c-2,3 2,5 0,8 M44,20 c-2,3 2,5 0,8"/></svg>`;
+SVG.drink=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path ${GI} d="M18,16 h28 l-4,34 a4,4 0 0 1 -4,4 h-8 a4,4 0 0 1 -4,-4 Z"/><line ${GI} x1="20" y1="26" x2="44" y2="26"/><line ${GI} x1="38" y1="10" x2="34" y2="26"/></svg>`;
+SVG.mic=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect ${GI} x="26" y="10" width="12" height="26" rx="6"/><path ${GI} d="M18,30 a14,14 0 0 0 28,0"/><line ${GI} x1="32" y1="44" x2="32" y2="54"/><line ${GI} x1="24" y1="54" x2="40" y2="54"/></svg>`;
+SVG.pill=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect ${GI} x="12" y="24" width="40" height="16" rx="8"/><line ${GI} x1="32" y1="24" x2="32" y2="40"/><path ${GI} d="M20,14 v6 M26,12 v6"/></svg>`;
+SVG.bag=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path ${GI} d="M16,22 h32 l-3,32 h-26 Z"/><path ${GI} d="M24,22 v-4 a8,8 0 0 1 16,0 v4"/></svg>`;
+SVG.sunset=`<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg"><defs>
+ <linearGradient id="ssky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1550"/><stop offset=".4" stop-color="#8a2b5a"/><stop offset=".7" stop-color="#e07a4a"/><stop offset="1" stop-color="#ffc86a"/></linearGradient>
+ <linearGradient id="ssea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc86a" stop-opacity=".7"/><stop offset=".4" stop-color="#a0406a"/><stop offset="1" stop-color="#2a1030"/></linearGradient>
+ <radialGradient id="ssun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff2c8"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="360" fill="url(#ssky)"/>
+<circle cx="320" cy="200" r="120" fill="url(#ssun)"/><circle cx="320" cy="205" r="46" fill="#fff2d0"/>
+<rect y="205" width="640" height="155" fill="url(#ssea)"/>
+<g opacity=".6" fill="#fff0c0"><rect x="300" y="212" width="40" height="5"/><rect x="292" y="226" width="56" height="4"/><rect x="284" y="242" width="72" height="4"/><rect x="276" y="260" width="88" height="3"/><rect x="268" y="280" width="104" height="3"/></g>
+<g fill="#1a0c26"><path d="M120,250 q34,14 68,0 l-9,12 q-25,9 -50,0Z"/><rect x="146" y="234" width="16" height="14"/><line x1="160" y1="234" x2="160" y2="218" stroke="#1a0c26" stroke-width="2"/></g>
+<circle cx="160" cy="216" r="3" fill="#ffd24a"/>
+<g fill="#2a1030" opacity=".7"><path d="M470,258 q26,10 52,0 l-7,9 q-19,7 -38,0Z"/></g></svg>`;
+SVG.catch=`<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg"><defs>
+ <linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160a1f"/><stop offset="1" stop-color="#4a1a55"/></linearGradient>
+ <linearGradient id="csea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2a6a"/><stop offset="1" stop-color="#160a26"/></linearGradient>
+ <radialGradient id="clamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#eafcff"/><stop offset=".5" stop-color="#9fe0f0" stop-opacity=".5"/><stop offset="1" stop-color="#9fe0f0" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="360" fill="url(#csky)"/>
+<g fill="#f0d4ea" opacity=".7"><circle cx="90" cy="50" r="1.4"/><circle cx="230" cy="34" r="1.2"/><circle cx="420" cy="60" r="1.5"/><circle cx="560" cy="40" r="1.3"/></g>
+<rect y="210" width="640" height="150" fill="url(#csea)"/>
+<ellipse cx="320" cy="250" rx="180" ry="90" fill="url(#clamp)"/>
+<g fill="#120720"><path d="M180,262 q140,54 280,0 l-30,40 q-108,34 -220,0Z"/><rect x="270" y="222" width="100" height="42" rx="4"/>
+ <line x1="360" y1="222" x2="360" y2="168" stroke="#120720" stroke-width="4"/></g>
+<circle cx="360" cy="164" r="9" fill="url(#clamp)"/><circle cx="360" cy="164" r="4" fill="#eafcff"/>
+<g stroke="#dfe8ff" stroke-width="1" opacity=".5"><line x1="250" y1="264" x2="240" y2="320"/><line x1="410" y1="264" x2="420" y2="315"/></g>
+<g fill="#cfe6f2"><path d="M228,322 c14,-5 30,-4 44,-8 l6,4 -6,4 c-14,-3 -30,-2 -44,-4 c-2,2 -2,2 0,4Z"/></g>
+<g fill="#e0a6d0"><path d="M420,312 c12,-4 26,-3 38,-7 l5,3 -5,4 c-12,-3 -26,-1 -38,-4Z"/></g>
+<g opacity=".4" fill="#c88ad0"><rect x="120" y="320" width="70" height="3"/><rect x="470" y="326" width="80" height="3"/></g></svg>`;
+
+(function injectSVG(){
+  const set=(id,svg)=>{const el=document.getElementById(id);if(el)el.innerHTML=svg;};
+  set('fig-harbor',SVG.harbor+'<figcaption>八斗子・碧砂漁港黃昏想像圖<small>原創 SVG 繪製</small></figcaption>');
+  set('fig-islet',SVG.islet+'<figcaption>海上龍珠・基隆嶼<small>原創 SVG 繪製</small></figcaption>');
+  set('fig-boat',SVG.boat+'<figcaption>夕陽夜航・集魚燈亮起<small>原創 SVG 繪製</small></figcaption>');
+  set('fig-sunset',SVG.sunset+'<figcaption>海上夕陽・金色時刻<small>原創 SVG 繪製</small></figcaption>');
+  set('fig-catch',SVG.catch+'<figcaption>集魚燈下・夜釣開始<small>原創 SVG 繪製</small></figcaption>');
+  set('fish-hairtail',SVG.hairtail);set('fish-squid',SVG.squid);set('fish-mackerel',SVG.mackerel);set('fish-bonito',SVG.bonito);
+  set('ic-noodle',SVG.noodle);set('ic-skewer',SVG.skewer);set('ic-grill',SVG.grill);set('ic-grill2',SVG.grill);
+  set('ic-bowl',SVG.bowl);set('ic-drink',SVG.drink);set('ic-mic',SVG.mic);set('ic-pill',SVG.pill);set('ic-bag',SVG.bag);
+})();
+
+/* ================= STARFIELD + SUNSET SKY ================= */
+(function(){
+  const c=document.getElementById('sky'),x=c.getContext('2d');let W,H,stars=[],shoot=[];
+  function size(){W=c.width=innerWidth;H=c.height=innerHeight;build();}
+  function build(){stars=[];const n=Math.min(200,Math.floor(W*H/10000));for(let i=0;i<n;i++)stars.push({x:Math.random()*W,y:Math.random()*H*0.55,r:Math.random()*1.3+0.2,tw:Math.random()*Math.PI*2,sp:Math.random()*0.02+0.005});}
+  function star(){shoot.push({x:Math.random()*W,y:Math.random()*H*0.25,len:Math.random()*80+60,vx:-(Math.random()*6+4),vy:(Math.random()*2+1.5),life:1});}
+  function draw(){
+    x.clearRect(0,0,W,H);
+    const g=x.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1a0710');g.addColorStop(0.4,'#3a1030');g.addColorStop(0.66,'#7a2040');g.addColorStop(0.82,'#c85a4a');g.addColorStop(1,'#f0b048');
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    // low sun glow near horizon
+    const sx=W*0.7,sy=H*0.5;
+    const sg=x.createRadialGradient(sx,sy,4,sx,sy,Math.max(W,H)*0.4);
+    sg.addColorStop(0,'rgba(255,220,150,.55)');sg.addColorStop(.3,'rgba(255,150,110,.28)');sg.addColorStop(1,'rgba(255,150,110,0)');
+    x.fillStyle=sg;x.fillRect(0,0,W,H);
+    x.fillStyle='rgba(255,240,200,.9)';x.beginPath();x.arc(sx,sy,30,0,Math.PI*2);x.fill();
+    for(const s of stars){s.tw+=s.sp;x.globalAlpha=(0.3+Math.abs(Math.sin(s.tw))*0.6)*0.7;x.fillStyle='#fff0e0';x.beginPath();x.arc(s.x,s.y,s.r,0,Math.PI*2);x.fill();}
+    x.globalAlpha=1;
+    for(let i=shoot.length-1;i>=0;i--){const p=shoot[i];x.strokeStyle='rgba(255,240,210,'+p.life+')';x.lineWidth=2;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.vx*p.len/8,p.y-p.vy*p.len/8);x.stroke();p.x+=p.vx;p.y+=p.vy;p.life-=0.012;if(p.life<=0)shoot.splice(i,1);}
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize',size);size();draw();setInterval(()=>{if(Math.random()<0.5)star();},3000);
+})();
+
+/* ================= 3D OCEAN + BOAT + WHITE-CAP WAVES ================= */
+(function(){
+  const c=document.getElementById('sea3d'),x=c.getContext('2d');let W,H,t=0,foam=[];
+  function size(){W=c.width=innerWidth;H=c.height=innerHeight;}
+  addEventListener('resize',size);size();
+  function draw(){
+    x.clearRect(0,0,W,H);
+    const horizon=H*0.5;
+    // sun reflection column (golden) on purple sea
+    const rx=W*0.7;
+    for(let i=0;i<70;i++){const yy=horizon+i*(H-horizon)/70;const spread=(i/70)*90+6;const wob=Math.sin(t*2+i*0.5)*spread*0.18;const a=(1-i/70)*0.3;
+      x.strokeStyle='rgba(255,210,150,'+a+')';x.lineWidth=Math.max(1,(1-i/70)*4);x.beginPath();x.moveTo(rx-spread+wob,yy);x.lineTo(rx+spread+wob,yy);x.stroke();}
+    // perspective wave grid (magenta)
+    const rows=26;
+    for(let r=0;r<rows;r++){const p=r/rows;const y=horizon+Math.pow(p,1.6)*(H-horizon);const amp=2+p*16;
+      x.beginPath();
+      for(let sx=0;sx<=W;sx+=14){const wy=y+Math.sin(sx*0.015+t*1.4+r*0.5)*amp+Math.sin(sx*0.006-t*0.8)*amp*0.6;sx===0?x.moveTo(sx,wy):x.lineTo(sx,wy);}
+      x.strokeStyle='rgba(200,90,150,'+(0.05+p*0.22)+')';x.lineWidth=1;x.stroke();}
+    // silhouette fishing boat with lamp
+    const bx=W*0.26,by=horizon+(H-horizon)*0.13+Math.sin(t*1.2)*6;const s=Math.max(0.7,W/1400);
+    x.save();x.translate(bx,by);x.scale(s,s);x.rotate(Math.sin(t*1.2)*0.02);
+    const lg=x.createRadialGradient(0,-34,0,0,-34,70);lg.addColorStop(0,'rgba(255,220,120,.85)');lg.addColorStop(1,'rgba(255,220,120,0)');
+    x.fillStyle=lg;x.beginPath();x.arc(0,-34,70,0,Math.PI*2);x.fill();
+    x.fillStyle='#140820';x.beginPath();x.moveTo(-46,0);x.quadraticCurveTo(0,20,46,0);x.lineTo(34,-10);x.lineTo(-34,-10);x.closePath();x.fill();
+    x.fillRect(-14,-26,26,16);
+    x.strokeStyle='#140820';x.lineWidth=2.4;x.beginPath();x.moveTo(20,-10);x.lineTo(20,-40);x.stroke();
+    x.fillStyle='#ffd24a';x.beginPath();x.arc(20,-40,3.4,0,Math.PI*2);x.fill();
+    x.restore();
+    // ===== white-cap foam waves at the bottom =====
+    const base=H*0.80;
+    for(let layer=0;layer<3;layer++){
+      const ly=base+layer*((H-base)/3);
+      const amp=8+layer*5, speed=1.0+layer*0.5;
+      x.beginPath();x.moveTo(0,H);x.lineTo(0,ly);
+      for(let sx=0;sx<=W;sx+=8){
+        const wy=ly+Math.sin(sx*0.02+t*speed+layer)*amp+Math.sin(sx*0.045-t*speed*1.3)*amp*0.4;
+        x.lineTo(sx,wy);
+      }
+      x.lineTo(W,H);x.closePath();
+      const wg=x.createLinearGradient(0,ly-amp,0,H);
+      const alpha=0.20+layer*0.16;
+      wg.addColorStop(0,'rgba(255,255,255,'+(0.16+layer*0.12)+')');
+      wg.addColorStop(0.25,'rgba(230,200,235,'+alpha+')');
+      wg.addColorStop(1,'rgba(90,26,73,'+(0.5+layer*0.18)+')');
+      x.fillStyle=wg;x.fill();
+      // crest highlight
+      x.beginPath();
+      for(let sx=0;sx<=W;sx+=8){const wy=ly+Math.sin(sx*0.02+t*speed+layer)*amp+Math.sin(sx*0.045-t*speed*1.3)*amp*0.4;sx===0?x.moveTo(sx,wy):x.lineTo(sx,wy);}
+      x.strokeStyle='rgba(255,255,255,'+(0.5-layer*0.12)+')';x.lineWidth=2;x.stroke();
+    }
+    // spawn foam bubbles on the front crest
+    if(Math.random()<0.4){const fx=Math.random()*W;foam.push({x:fx,y:base+((H-base)/3)*2,r:Math.random()*3+1,life:1,vx:(Math.random()-0.5)*0.6,vy:-(Math.random()*0.6+0.2)});}
+    for(let i=foam.length-1;i>=0;i--){const f=foam[i];f.x+=f.vx;f.y+=f.vy;f.life-=0.02;
+      x.globalAlpha=Math.max(0,f.life);x.fillStyle='#ffffff';x.beginPath();x.arc(f.x,f.y,f.r,0,Math.PI*2);x.fill();
+      if(f.life<=0)foam.splice(i,1);}
+    x.globalAlpha=1;
+    t+=0.012;requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ================= SCROLL REVEAL ================= */
+const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ================= TICKER (toggle button) ================= */
+(function(){
+  const tk=document.getElementById('ticker'),btn=document.getElementById('tickerBtn');
+  tk.innerHTML+=tk.innerHTML; // seamless loop
+  let paused=false;
+  btn.addEventListener('click',()=>{paused=!paused;tk.classList.toggle('paused',paused);btn.textContent=paused?'▶':'❚❚';});
+})();
+
+/* ================= ACCORDIONS ================= */
+function buildAccordion(containerId,items,htmlFn){
+  const box=document.getElementById(containerId);if(!box)return;
+  items.forEach(f=>{
+    const item=document.createElement('div');item.className='acc-item neon';
+    item.innerHTML='<button class="acc-head"><span class="q">'+f.q+'</span><span class="ico">+</span></button><div class="acc-body"><div class="inner">'+htmlFn(f)+'</div></div>';
+    box.appendChild(item);
+    const head=item.querySelector('.acc-head'),body=item.querySelector('.acc-body');
+    head.addEventListener('click',()=>{
+      const open=item.classList.contains('open');
+      box.querySelectorAll('.acc-item.open').forEach(o=>{o.classList.remove('open');o.querySelector('.acc-body').style.maxHeight='0';});
+      if(!open){item.classList.add('open');body.style.maxHeight=body.scrollHeight+'px';}
+    });
+  });
+}
+const boats=[
+  {q:'🚢 玉龍捌號（CT3 大型船）',pts:['CT3 級大型娛樂漁船（船身標示 CT3-6040），可搭載旅客約 46 人','雙引擎＋船首側推器，靠岸平穩、降低單引擎故障風險','恆溫空調船艙＋卡拉OK音響','360° 聲納魚群探測器，魚群、小卷位置清楚','配備 AED，符合客船安全檢驗']},
+  {q:'🌊 玉龍66號 · 玉龍陸陸號（CT2 平穩新船）',pts:['CT2 級新船（船身標示 CT2-7158），船體特殊結構設計、重心穩','搭乘平穩舒適，適合擔心暈船的新手','船艙備冷氣、自由入座，上層可吹風看海','同樣提供全套釣具、熱食與下網捕小卷體驗','親子同行友善']}
+];
+buildAccordion('boat-acc',boats,b=>'<ul style="list-style:none;margin:0;">'+b.pts.map(p=>'<li style="padding:6px 0 6px 20px;position:relative;"><span style="position:absolute;left:0;color:var(--teal);">▸</span>'+p+'</li>').join('')+'</ul>');
+const faqs=[
+  {q:'完全沒釣過魚，可以參加嗎？',a:'完全可以。這是新手觀光班，全套釣具都由船上準備，工作人員會現場教學釣竿使用、魚鉤拿法與深度判斷，零經驗也能輕鬆上手。'},
+  {q:'很容易暈船怎麼辦？',a:'船上備有暈船藥，出發前 30–60 分鐘服用效果最好。基隆嶼海域風浪較小，兩艘船都主打平穩。停船拋錨時最容易暈，可先在船艙冷氣區休息、注視遠方地平線；也建議避開初一、十五前後的大潮。'},
+  {q:'九月還釣得到小卷嗎？主要會釣到什麼？',a:'九月白帶魚正值旺季（8–10 月），小卷（鎖管，3–9 月）進入尾聲但仍有機會。此外常見竹筴魚、鯖魚、煙仔虎等。氣候影響下漁況非 100% 保證，以當日海況為準。'},
+  {q:'釣到的魚可以帶回家嗎？',a:'可以，漁獲全部可自行帶走。船上提供袋子與冰塊，保麗龍箱可租借；建議自備冰桶或保麗龍箱，回程冰鮮更佳。'},
+  {q:'夕陽團和一般夜釣差在哪？',a:'夕陽團是週日限定的「日釣＋夜釣＋海上看夕陽」三合一場次（約 16:30–21:30），一趟能同時體驗白天海景巡航、金色時刻的海上夕陽，以及入夜後的夜釣。週五、週六則為上下半夜的純夜釣場。'},
+  {q:'不釣魚、只想看風景可以嗎？',a:'可以，同樣享有海上巡航、看夕陽與船上熱食，只是不持竿。適合親子、寵物同行。'},
+  {q:'需要帶什麼證件？',a:'必須攜帶身分證、駕照或健保卡擇一（孩童帶健保卡或身分證、外籍人士帶護照），出港前要向碧砂安檢所報關，沒帶證件無法出海。'}
+];
+buildAccordion('acc',faqs,f=>f.a);
+
+/* ================= MUSIC CAPSULE (embedded MP3, lazy-assigned) ================= */
+(function(){
+  const btn=document.getElementById('play'),seek=document.getElementById('seek'),audio=document.getElementById('track');
+  if(!audio)return;let seeking=false,loaded=false;
+  function ensureSrc(){
+    if(loaded)return;
+    // AUDIO_B64 is defined at the very end of the script (kept out of the render path)
+    /* src set in HTML */
+    loaded=true;
+  }
+  btn.addEventListener('click',()=>{
+    ensureSrc();
+    if(audio.paused){const p=audio.play();if(p&&p.catch)p.catch(()=>{});}else{audio.pause();}
+  });
+  audio.addEventListener('play',()=>{btn.textContent='❚❚';});
+  audio.addEventListener('pause',()=>{btn.textContent='▶';});
+  audio.addEventListener('timeupdate',()=>{if(seeking||!audio.duration)return;seek.value=Math.floor(audio.currentTime/audio.duration*1000);});
+  seek.addEventListener('input',()=>{seeking=true;});
+  seek.addEventListener('change',()=>{ensureSrc();if(audio.duration)audio.currentTime=seek.value/1000*audio.duration;seeking=false;});
+})();
+
+/* ================= LEAFLET MAP ================= */
+(function(){
+  if(typeof L==='undefined'){console.warn('Leaflet 未載入');return;}
+  const PORT={lat:25.14494,lng:121.78680,name:'碧砂漁港（八斗子觀光漁港）· 登船處',desc:'魚貨中心前浮動碼頭。夜釣船隊多由此出港，出港前於碧砂安檢所報關。'};
+  const BOATS=[
+    {n:'玉龍捌號 · 玉龍66號',t:'夜釣新手班 · 下網捕小卷 · 登基隆嶼',dx:0.0016,dy:0.0009},
+    {n:'永安168號',t:'CT3級娛樂海釣船 · 夜釣 · 基隆嶼登島',dx:-0.0015,dy:0.0007},
+    {n:'晉龍號 · 晉龍6號',t:'娛樂漁船 · 夜釣體驗 · 海上觀光',dx:0.0022,dy:-0.0004},
+    {n:'鉅隆船隊（鉅隆號 · 名隆號）',t:'海釣（含新手班）· 登基隆嶼 · 海上觀光',dx:-0.0022,dy:-0.0002},
+    {n:'新協大娛樂船',t:'海釣 · 夜釣鎖管白帶魚 · 現釣現煮',dx:0.0009,dy:-0.0013},
+    {n:'大武2號 · 漁人6號 · 萬豪168號',t:'基隆市籍登記娛樂漁業漁船',dx:-0.0009,dy:-0.0012}
+  ];
+  const SPOTS=[
+    {lat:25.14286,lng:121.79760,n:'潮境公園',d:'海邊大草原、飛天掃帚地標，潛水與水上活動基地。'},
+    {lat:25.14690,lng:121.79300,n:'國立海洋科技博物館',d:'海洋教育與生態展示，鄰近八斗子車站。'},
+    {lat:25.14100,lng:121.79300,n:'望幽谷（忘憂谷）',d:'V型草谷、海蝕平台與豆腐岩，可近看漁港、遠望基隆嶼。'},
+    {lat:25.15330,lng:121.78140,n:'正濱漁港彩色屋',d:'IG熱門彩色樓房，懷舊觀光碼頭。'},
+    {lat:25.16330,lng:121.80280,n:'基隆嶼（海上龍珠）',d:'海底火山島、燈塔，夜釣航程沿途海上視角欣賞。'},
+    {lat:25.13760,lng:121.80640,n:'象鼻岩（深澳）',d:'知名海蝕地景，夜釣出海途中常經過的奇岩。'},
+    {lat:25.14640,lng:121.77330,n:'基隆區漁會',d:'漁港主管單位所在。'}
+  ];
+  const map=L.map('map',{scrollWheelZoom:false}).setView([25.1475,121.7905],14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  function dot(color){return L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 0 12px '+color+';"></div>',iconSize:[18,18],iconAnchor:[9,9]});}
+  const cPort='#ff5aa0',cBoat='#f0a6c8',cSpot='#ffcf8f';
+  L.marker([PORT.lat,PORT.lng],{icon:L.divIcon({className:'',html:'<div style="width:26px;height:26px;border-radius:50%;background:'+cPort+';border:3px solid #fff;box-shadow:0 0 18px '+cPort+';display:grid;place-items:center;font-size:13px;">⚓</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map).bindPopup('<b>'+PORT.name+'</b><br><span class="ptag pspot">登船處</span><br><small>'+PORT.desc+'</small>');
+  BOATS.forEach(b=>{L.marker([PORT.lat+b.dy,PORT.lng+b.dx],{icon:dot(cBoat)}).addTo(map).bindPopup('<b>'+b.n+'</b><br><span class="ptag pboat">合法娛樂漁船</span><br><small>'+b.t+'</small>');});
+  SPOTS.forEach(s=>{L.marker([s.lat,s.lng],{icon:dot(cSpot)}).addTo(map).bindPopup('<b>'+s.n+'</b><br><span class="ptag pspot">景點地標</span><br><small>'+s.d+'</small>');});
+  const zone=[[25.1560,121.7960],[25.1660,121.8085],[25.1540,121.8180],[25.1400,121.8120],[25.1360,121.7980],[25.1470,121.7930]];
+  L.polygon(zone,{color:'#ff5aa0',weight:2,dashArray:'8 6',fillColor:'#ff5aa0',fillOpacity:0.14}).addTo(map).bindPopup('<b>夜釣海域（示意）</b><br><span class="ptag psea">近海釣點</span><br><small>船長依聲納在基隆嶼附近近海尋找魚群密集處拋錨。實際釣點由持照船長判斷。</small>');
+  const all=[[PORT.lat,PORT.lng]].concat(SPOTS.map(s=>[s.lat,s.lng])).concat(zone);
+  map.fitBounds(all,{padding:[40,40]});
+  map.on('click',()=>map.scrollWheelZoom.enable());
+  map.on('mouseout',()=>map.scrollWheelZoom.disable());
+})();
+
+/* ==== embedded audio data (declared last; hoisted var so the capsule can read it) ==== */
+var AUDIO_B64="";
+</script>
+</body>
+</html>
